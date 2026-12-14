@@ -80,9 +80,11 @@
       ]);
     }).then(function () {
       return send('Page.startScreencast', { format: 'jpeg', quality: 75, maxWidth: VIEW_W, maxHeight: VIEW_H, everyNthFrame: 1 })
-        .catch(function (e) { setStatus(e.message); });
-    }).then(function () {
-      setStatus('Ready');
+        .then(function () { return null; }, function (e) { return e.message; });
+    }).then(function (screencastError) {
+      // Keep the screencast failure visible (no-render builds) instead of
+      // overwriting it with a plain "Ready".
+      setStatus(screencastError ? 'Ready, no live view: ' + screencastError : 'Ready');
     });
   }
 
