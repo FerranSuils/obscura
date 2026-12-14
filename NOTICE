@@ -7,3 +7,9 @@ Version 2.0. The original copyright and license terms are kept in LICENSE.
 
 Nordic Byte additions: brand assets in assets/brand and the control panel in
 crates/obscura-cdp/panel.
+
+The control panel embeds the Inter typeface (latin subset, variable weight),
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter),
+licensed under the SIL Open Font License 1.1. The license text is in
+crates/obscura-cdp/panel/fonts/Inter-OFL.txt and is served at
+/panel/fonts/Inter-OFL.txt.

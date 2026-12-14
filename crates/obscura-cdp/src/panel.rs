@@ -44,6 +44,14 @@ pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
             include_bytes!("../panel/panel.js").as_slice(),
         ),
         "/panel/logo.svg" => ("image/svg+xml", include_bytes!("../panel/logo.svg").as_slice()),
+        "/panel/fonts/inter-latin-wght-normal.woff2" => (
+            "font/woff2",
+            include_bytes!("../panel/fonts/inter-latin-wght-normal.woff2").as_slice(),
+        ),
+        "/panel/fonts/Inter-OFL.txt" => (
+            "text/plain; charset=utf-8",
+            include_bytes!("../panel/fonts/Inter-OFL.txt").as_slice(),
+        ),
         _ => return None,
     })
 }
@@ -71,7 +79,7 @@ pub(crate) fn serve_blocking(
     let head = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\
          Cache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\n\
-         Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'\r\n\
+         Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ws: wss:; frame-ancestors 'none'\r\n\
          Connection: close\r\n\r\n",
         body.len()
     );
@@ -87,7 +95,7 @@ mod tests {
 
     #[test]
     fn assets_resolve() {
-        for path in ["/", "/panel", "/panel/", "/panel/panel.css", "/panel/tokens.css", "/panel/panel.js", "/panel/logo.svg"] {
+        for path in ["/", "/panel", "/panel/", "/panel/panel.css", "/panel/tokens.css", "/panel/panel.js", "/panel/logo.svg", "/panel/fonts/inter-latin-wght-normal.woff2", "/panel/fonts/Inter-OFL.txt"] {
             assert!(asset(path).is_some_and(|(_, body)| !body.is_empty()), "{path}");
         }
         assert!(asset("/panel/missing.js").is_none());
