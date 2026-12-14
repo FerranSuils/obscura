@@ -47,8 +47,10 @@ The panel uses the same control checks as every CDP request:
 
 ## Branding
 
-Colours, type and logo come from the Nordic Byte tokens in
-[`assets/brand`](../assets/brand): `tokens.css` and `tokens.json` (navy
-`#0e1626`, orange `#f26b1d`, warm background `#f7f6f3`), and the `logo*.svg`
-files. The panel ships a copy of `tokens.css` in `crates/obscura-cdp/panel/`;
-update both when the palette changes.
+Colours, type and logo come from the Nordic Byte design system in
+[`assets/brand`](../assets/brand). `nordicbyte-site-tokens.css` is the token
+file published on nordicbyte.co.uk; `tokens.css` and `tokens.json` map it to
+the panel's variables (ink `#0B1220`, orange `#F26B1D`, logo blue `#0085D6`,
+page `#F7F5F2`, Inter, radii 4/8/12 px). `logo-mark.svg` is traced from the
+site favicon (`favicon.png`). The panel ships copies of `tokens.css` and the
+mark in `crates/obscura-cdp/panel/`; update both when the brand changes.

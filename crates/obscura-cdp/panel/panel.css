@@ -6,7 +6,7 @@ body {
   font: 15px/1.6 var(--nb-font);
   -webkit-font-smoothing: antialiased;
 }
-a { color: var(--nb-orange-600); }
+a { color: var(--nb-orange-700); }
 code, .mono { font-family: var(--nb-mono); font-size: 0.9em; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
@@ -28,7 +28,7 @@ code, .mono { font-family: var(--nb-mono); font-size: 0.9em; }
   cursor: pointer;
   white-space: nowrap;
 }
-.btn-primary { background: var(--nb-orange); color: #fff; }
+.btn-primary { background: var(--nb-orange); color: var(--nb-on-brand); }
 .btn-primary:hover { background: var(--nb-orange-600); }
 .btn-ghost { background: transparent; color: var(--nb-on-dark); border-color: var(--nb-navy-700); }
 .btn-ghost:hover { border-color: var(--nb-orange); }
@@ -41,7 +41,7 @@ code, .mono { font-family: var(--nb-mono); font-size: 0.9em; }
 }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--nb-muted); }
 .dot.ok { background: var(--nb-success); }
-.dot.err { background: #dc2626; }
+.dot.err { background: var(--nb-danger); }
 
 .hero { padding: 72px 24px 56px; }
 h1 { font-size: 40px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 16px; max-width: 640px; color: var(--nb-navy-900); }

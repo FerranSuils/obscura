@@ -37,7 +37,7 @@ let stopping = false;
 
 const html = `<!doctype html>
 <meta charset="utf-8"><title>Obscura live view</title>
-<style>body{margin:0;background:#0e1626}img{max-width:100%;border:1px solid #1f2a40}</style>
+<style>body{margin:0;background:#0B1220}img{max-width:100%;border:1px solid #1F2D4B}</style>
 <img id="frame" alt="Current page">
 <script>
 const image = document.getElementById('frame');
