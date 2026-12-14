@@ -133,7 +133,6 @@
   }
 
   function pagePoint(event) {
-    // The container keeps the page's 1280x800 aspect ratio; the <img> may not.
     var rect = $('viewport').getBoundingClientRect();
     return {
       x: Math.round((event.clientX - rect.left) * VIEW_W / rect.width),
@@ -195,8 +194,9 @@
 
   var view = $('viewport');
   view.addEventListener('mousedown', function (event) {
-    view.focus();
+    // Map the point before focusing: a scrolling focus() moves the box.
     mouse('mousePressed', event);
+    view.focus({ preventScroll: true });
   });
   view.addEventListener('mouseup', function (event) { mouse('mouseReleased', event); });
   view.addEventListener('wheel', function (event) {
