@@ -133,7 +133,8 @@
   }
 
   function pagePoint(event) {
-    var rect = $('frame').getBoundingClientRect();
+    // The container keeps the page's 1280x800 aspect ratio; the <img> may not.
+    var rect = $('viewport').getBoundingClientRect();
     return {
       x: Math.round((event.clientX - rect.left) * VIEW_W / rect.width),
       y: Math.round((event.clientY - rect.top) * VIEW_H / rect.height)
