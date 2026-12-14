@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obscura by Nordic Byte</title>
+<link rel="icon" href="/panel/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/panel/tokens.css">
+<link rel="stylesheet" href="/panel/panel.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="/panel">
+      <img src="/panel/logo.svg" alt="" width="15" height="22">
+      <span class="brand-name">Nordic <em>Byte</em></span>
+      <span class="brand-product">Obscura</span>
+    </a>
+    <nav class="nav-links" aria-label="Panel">
+      <a href="#browser">Browser</a>
+      <a href="#server">Server</a>
+      <a href="/json/version" target="_blank" rel="noopener">CDP</a>
+    </nav>
+    <button class="btn btn-primary" id="new-page" type="button">New page</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap" id="server">
+    <p class="eyebrow"><span class="dot" id="conn-dot"></span><span id="conn-label">Connecting</span></p>
+    <h1>The headless browser your agents run on</h1>
+    <p class="lead">Drive a live Obscura page from here: navigate, watch the rendered frame, click and type, and export a screenshot or PDF. Every action goes through the same CDP endpoint Puppeteer and Playwright use.</p>
+    <div class="stats">
+      <div class="card stat"><span class="stat-label">Engine</span><span class="stat-value" id="stat-browser">-</span></div>
+      <div class="card stat"><span class="stat-label">Protocol</span><span class="stat-value" id="stat-protocol">-</span></div>
+      <div class="card stat"><span class="stat-label">Endpoint</span><span class="stat-value mono" id="stat-endpoint">-</span></div>
+      <div class="card stat"><span class="stat-label">Frames</span><span class="stat-value" id="stat-frames">0</span></div>
+    </div>
+  </section>
+
+  <section class="dark" id="browser">
+    <div class="wrap">
+      <p class="eyebrow">Live page</p>
+      <h2>Browser</h2>
+      <div class="window">
+        <form class="toolbar" id="nav-form" autocomplete="off">
+          <button class="icon-btn" type="button" id="back" title="Back" aria-label="Back">&#8592;</button>
+          <button class="icon-btn" type="button" id="forward" title="Forward" aria-label="Forward">&#8594;</button>
+          <button class="icon-btn" type="button" id="reload" title="Reload" aria-label="Reload">&#8635;</button>
+          <input class="url" id="url" name="url" type="text" spellcheck="false" placeholder="Enter a URL" value="https://example.com">
+          <button class="btn btn-primary" type="submit">Go</button>
+          <button class="btn btn-ghost" type="button" id="shot">Screenshot</button>
+          <button class="btn btn-ghost" type="button" id="pdf">PDF</button>
+        </form>
+        <div class="viewport" id="viewport" tabindex="0" aria-label="Page view. Click to focus, then type to send keys.">
+          <img id="frame" alt="">
+          <div class="placeholder" id="placeholder">
+            <p class="eyebrow">Waiting for frames</p>
+            <p>Enter a URL and press Go. Screencast needs a build with the <code>render</code> feature.</p>
+          </div>
+        </div>
+        <div class="statusbar"><span id="page-title">about:blank</span><span id="status">Idle</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand-name">Nordic <em>Byte</em></span>
+    <span>Obscura by Nordic Byte &middot; <a href="mailto:info@nordicbyte.co.uk">info@nordicbyte.co.uk</a></span>
+  </div>
+</footer>
+<script src="/panel/panel.js"></script>
+</body>
+</html>

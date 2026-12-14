@@ -382,6 +382,7 @@ fn handle_initialize(id: Value, params: &Value) -> RpcResponse {
         },
         "serverInfo": {
             "name": "obscura-mcp",
+            "title": "Obscura by Nordic Byte",
             // Same build version the CLI reports (tag-derived at release time),
             // so MCP clients see the version the binary was actually cut from.
             "version": env!("OBSCURA_BUILD_VERSION")

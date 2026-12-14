@@ -108,6 +108,7 @@ Run the CDP server. Puppeteer and Playwright connect over WebSocket.
     --allow-file-access      Permit CDP clients to navigate to file:// URLs
     --storage-dir <DIR>      Persistent cookies and localStorage
     --allow-private-network  Permit loopback / RFC1918 / link-local
+    --panel                  Serve the control panel at /panel (see Control-panel.md)
     --quiet                  Suppress logs unless overridden by --verbose or RUST_LOG
 -v, --verbose                Enable debug logging
 ```

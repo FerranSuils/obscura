@@ -28,6 +28,7 @@ the wreq/BoringSSL transport and browser-identity protections.
 - [Use with Puppeteer](Use-with-Puppeteer.md)
 - [Use with Playwright](Use-with-Playwright.md)
 - [Use the MCP server](Use-the-MCP-server.md)
+- [Control panel](Control-panel.md)
 - [Watch agent sessions live](Watch-agent-sessions-live.md)
 - [Use as a Rust library](Use-as-a-Rust-library.md)
 - [Persist cookies and storage](Persist-cookies-and-storage.md)

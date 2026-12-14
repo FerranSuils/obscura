@@ -5,6 +5,9 @@ browser connections have their own targets; opening another connection does
 not let a viewer attach to an existing agent session. CLI `fetch` and stdio MCP
 also run separate browser sessions.
 
+To drive a page by hand instead, use the built-in
+[control panel](Control-panel.md) (`obscura serve --panel`).
+
 ## Run a viewer with Puppeteer
 
 Use a render-enabled Obscura build and Node.js 22 or later:
@@ -34,7 +37,7 @@ let stopping = false;
 
 const html = `<!doctype html>
 <meta charset="utf-8"><title>Obscura live view</title>
-<style>body{margin:0;background:#111}img{max-width:100%}</style>
+<style>body{margin:0;background:#0B1220}img{max-width:100%;border:1px solid #1F2D4B}</style>
 <img id="frame" alt="Current page">
 <script>
 const image = document.getElementById('frame');

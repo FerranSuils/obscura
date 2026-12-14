@@ -429,6 +429,7 @@ pub async fn start_with_serve_options_and_platform(
         .map_err(|e| anyhow::anyhow!("invalid --host '{}': {}", host, e))?;
     let addr = SocketAddr::new(ip, port);
     let auth_token = control_token_from_env()?;
+    crate::panel::enable_from_env();
     let forwarded_host = std::env::var("OBSCURA_CDP_FORWARDED_HOST").ok();
     let forwarded_port = std::env::var("OBSCURA_CDP_FORWARDED_PORT").ok();
     let forwarded = match (forwarded_host, forwarded_port) {
@@ -1228,6 +1229,15 @@ fn accept_dispatch(
         Some("/json/protocol" | "/json/protocol/") => Some("protocol"),
         _ => None,
     };
+
+    if endpoint.is_none() && crate::panel::enabled() && !crate::panel::is_websocket_upgrade(head) {
+        if let Some((content_type, body)) =
+            path.and_then(|path| crate::panel::asset(path.split('?').next().unwrap_or(path)))
+        {
+            let _ = stream.set_nonblocking(false);
+            return crate::panel::serve_blocking(stream, content_type, body);
+        }
+    }
 
     if let Some(ep) = endpoint {
         // The request head is already sitting in the kernel receive buffer;
@@ -3436,6 +3446,40 @@ mod tests {
                 assert!(rx.try_recv().is_ok(), "WebSocket request must not match a header or partial endpoint: {target}");
             }
         }
+    }
+
+    #[test]
+    fn panel_routes_only_when_enabled() {
+        use std::io::{Read, Write};
+        let dispatch = |target: &str, extra: &str| {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let mut client = std::net::TcpStream::connect(address).unwrap();
+            client.set_read_timeout(Some(std::time::Duration::from_secs(2))).unwrap();
+            let (server, _) = listener.accept().unwrap();
+            let head = format!("GET {target} HTTP/1.1\r\nHost: {address}\r\n{extra}\r\n");
+            client.write_all(head.as_bytes()).unwrap();
+            let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+            super::accept_dispatch(server, address.ip(), address.port(), None, None, None, "TestUA", &tx, &head).unwrap();
+            if rx.try_recv().is_ok() {
+                return None;
+            }
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            Some(response)
+        };
+        crate::panel::set_enabled(false);
+        assert!(dispatch("/panel", "").is_none(), "disabled panel must not change routing");
+        crate::panel::set_enabled(true);
+        let page = dispatch("/panel", "").unwrap();
+        assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+        assert!(page.contains("text/html") && page.contains("Nordic"), "{page}");
+        let script = dispatch("/panel/panel.js?v=1", "").unwrap();
+        assert!(script.contains("text/javascript"), "{script}");
+        assert!(dispatch("/", "Upgrade: websocket\r\nConnection: Upgrade\r\n").is_none());
+        assert!(dispatch("/devtools/browser", "").is_none());
+        assert!(dispatch("/json/version", "").unwrap().contains("Browser"));
+        crate::panel::set_enabled(false);
     }
 
     #[test]

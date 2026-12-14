@@ -19,7 +19,7 @@ use tokio::time::{timeout, Duration};
 #[command(
     name = "obscura",
     version = env!("OBSCURA_BUILD_VERSION"),
-    about = "Obscura - A lightweight headless browser for web scraping and automation",
+    about = "Obscura by Nordic Byte - A lightweight headless browser for web scraping and automation",
 )]
 struct Args {
     #[arg(short, long, global = true)]
@@ -157,6 +157,13 @@ enum Command {
         /// Repeat for multiple directories. Requires a render-enabled build.
         #[arg(long = "font-dir", value_name = "DIR")]
         font_dirs: Vec<std::path::PathBuf>,
+
+        /// Serve the Obscura by Nordic Byte control panel at /panel on the
+        /// same port: a web UI that drives a page through this CDP endpoint.
+        /// Off by default. Refused like any request when OBSCURA_CDP_TOKEN
+        /// is set, because browsers cannot send the bearer header.
+        #[arg(long)]
+        panel: bool,
 
         /// Suppress all logs (same as on `fetch`). Useful when scraping pages
         /// that flood the console with per-page script warnings (issue #264).
@@ -746,8 +753,14 @@ async fn run_cli() -> anyhow::Result<()> {
             allow_file_access,
             storage_dir,
             font_dirs,
+            panel,
             quiet: _,
         }) => {
+            if panel {
+                obscura_cdp::panel::set_enabled(true);
+                // Inherited by --workers children, which read it at startup.
+                std::env::set_var(obscura_cdp::panel::PANEL_ENV, "1");
+            }
             let user_agent = merge_user_agent(global_user_agent.clone(), user_agent);
             let storage_dir = merge_storage_dir(global_storage_dir.clone(), storage_dir);
             let policy = pool::RecyclePolicy {
