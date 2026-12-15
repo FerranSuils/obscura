@@ -104,6 +104,27 @@ fn bearer_authorized(head: &str, expected: Option<&str>) -> bool {
     }
 }
 
+/// While the panel is enabled, a browser may authenticate with the panel
+/// cookie, or with a `?token=` login link on a panel page. The origin and host
+/// checks still run first, so a foreign page cannot ride the cookie.
+fn panel_authorized(head: &str, expected: &str) -> bool {
+    if !crate::panel::enabled() {
+        return false;
+    }
+    let cookie = header_value(head, "cookie")
+        .and_then(crate::panel::cookie_token)
+        .is_some_and(|token| constant_time_eq(&token, expected));
+    cookie
+        || (!crate::panel::is_websocket_upgrade(head)
+            && request_target(head)
+                .and_then(crate::panel::login_token)
+                .is_some_and(|token| constant_time_eq(&token, expected)))
+}
+
+fn request_target(head: &str) -> Option<&str> {
+    head.lines().next().and_then(|line| line.split_whitespace().nth(1))
+}
+
 fn host_matches_bind(
     host_header: &str,
     bind_ip: std::net::IpAddr,
@@ -217,7 +238,9 @@ fn control_refusal(
     {
         return Some(ControlRefusal::ForeignHost);
     }
-    if !bearer_authorized(head, auth_token) {
+    if !bearer_authorized(head, auth_token)
+        && !auth_token.is_some_and(|token| panel_authorized(head, token))
+    {
         return Some(ControlRefusal::Unauthorized);
     }
     None
@@ -1235,6 +1258,12 @@ fn accept_dispatch(
             path.and_then(|path| crate::panel::asset(path.split('?').next().unwrap_or(path)))
         {
             let _ = stream.set_nonblocking(false);
+            // control_refusal already checked the token in a login link.
+            if let Some(token) = target.and_then(crate::panel::login_token) {
+                if auth_token.is_some_and(|expected| constant_time_eq(&token, expected)) {
+                    return crate::panel::login_redirect_blocking(stream, &token);
+                }
+            }
             return crate::panel::serve_blocking(stream, content_type, body);
         }
     }
@@ -3479,6 +3508,47 @@ mod tests {
         assert!(dispatch("/", "Upgrade: websocket\r\nConnection: Upgrade\r\n").is_none());
         assert!(dispatch("/devtools/browser", "").is_none());
         assert!(dispatch("/json/version", "").unwrap().contains("Browser"));
+        crate::panel::set_enabled(false);
+    }
+
+    #[test]
+    fn panel_login_link_and_cookie_authorize_only_with_panel() {
+        let token = "0123456789abcdef0123456789abcdef";
+        let bind: std::net::IpAddr = "0.0.0.0".parse().unwrap();
+        let head = |target: &str, extra: &str| {
+            format!("GET {target} HTTP/1.1\r\nHost: 192.168.1.20:9222\r\n{extra}\r\n")
+        };
+        let refusal = |head: &str| control_refusal(head, bind, 9222, None, Some(token), None);
+        let cookie = format!("Cookie: obscura_panel={token}\r\n");
+        let login = format!("/panel?token={token}");
+        let ws = "Upgrade: websocket\r\nConnection: Upgrade\r\n";
+        let same_origin = "Origin: http://192.168.1.20:9222\r\n";
+
+        crate::panel::set_enabled(false);
+        assert_eq!(refusal(&head(&login, "")), Some(ControlRefusal::Unauthorized));
+        assert_eq!(refusal(&head("/json/version", &cookie)), Some(ControlRefusal::Unauthorized));
+
+        crate::panel::set_enabled(true);
+        assert_eq!(refusal(&head(&login, "")), None);
+        assert_eq!(refusal(&head("/panel?token=wrong", "")), Some(ControlRefusal::Unauthorized));
+        assert_eq!(refusal(&head("/panel", "")), Some(ControlRefusal::Unauthorized));
+        // A login link never authorizes CDP itself, only the cookie does.
+        assert_eq!(
+            refusal(&head(&format!("/devtools/browser?token={token}"), ws)),
+            Some(ControlRefusal::Unauthorized)
+        );
+        assert_eq!(refusal(&head(&format!("/json/list?token={token}"), "")), Some(ControlRefusal::Unauthorized));
+        assert_eq!(refusal(&head("/json/version", &cookie)), None);
+        assert_eq!(refusal(&head("/devtools/browser", &format!("{ws}{same_origin}{cookie}"))), None);
+        assert_eq!(
+            refusal(&head("/devtools/browser", "Cookie: obscura_panel=wrong\r\n")),
+            Some(ControlRefusal::Unauthorized)
+        );
+        // The cookie does not bypass the origin check.
+        assert_eq!(
+            refusal(&head("/devtools/browser", &format!("{ws}Origin: http://evil.test\r\n{cookie}"))),
+            Some(ControlRefusal::BrowserOrigin("http://evil.test".into()))
+        );
         crate::panel::set_enabled(false);
     }
 

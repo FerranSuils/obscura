@@ -14,12 +14,18 @@ obscura serve --port 9222 --panel
 
 - Shows the engine, protocol and endpoint from `/json/version`.
 - Opens a page with `Target.createTarget` and a flattened
-  `Target.attachToTarget` session at a 1280x800 viewport.
+  `Target.attachToTarget` session at a 1280x800 viewport, or a 390 px wide
+  mobile viewport on a narrow screen. The **Mobile** / **Desktop** button
+  switches between them.
 - Streams frames with `Page.startScreencast` (render builds only).
 - Navigates with `Page.navigate`; back and forward run `history.back()` and
   `history.forward()`; reload runs `Page.reload`.
 - Forwards clicks, wheel scrolling and keys with `Input.dispatchMouseEvent`,
-  `Input.insertText` and `Input.dispatchKeyEvent`.
+  `Input.insertText` and `Input.dispatchKeyEvent`. On a touch screen a tap is
+  a click and a drag scrolls the page.
+- The text bar under the page sends its text with `Input.insertText`, with
+  buttons for Enter and Backspace. Use it on a phone, where the on-screen
+  keyboard does not send usable key events.
 - Downloads a PNG from `Page.captureScreenshot` and a PDF from
   `Page.printToPDF`.
 - **New page** closes the current target and opens a fresh one.
@@ -27,6 +33,22 @@ obscura serve --port 9222 --panel
 The panel is a separate CDP connection, so it does not show pages that a
 Puppeteer or Playwright client opened on its own connection. See
 [Watch agent sessions live](Watch-agent-sessions-live.md) for that.
+
+## Use it from a phone
+
+Run Obscura on a computer and open the panel from a phone on the same
+network. Listening on a non-loopback address requires a control token:
+
+```bash
+export OBSCURA_CDP_TOKEN="$(openssl rand -hex 32)"
+obscura serve --host 0.0.0.0 --port 9222 --panel
+echo "http://<computer-ip>:9222/panel?token=$OBSCURA_CDP_TOKEN"
+```
+
+Open that link on the phone. The server checks the token, stores it in an
+`HttpOnly`, `SameSite=Strict` cookie and redirects to `/panel`, so the token
+leaves the address bar. The panel's own requests and its WebSocket then
+authenticate with the cookie. The computer's firewall must allow the port.
 
 ## Routes
 
@@ -40,10 +62,16 @@ The panel uses the same control checks as every CDP request:
 
 - Requests are accepted only for the bound host, and a browser `Origin` must
   match it (or be listed in `OBSCURA_CDP_ALLOWED_ORIGINS`).
-- When `OBSCURA_CDP_TOKEN` is set every request needs a bearer header, which a
-  browser cannot send on a page load or WebSocket. The panel is therefore only
-  usable on a loopback server without a token. Do not expose it on a public
-  interface.
+- When `OBSCURA_CDP_TOKEN` is set every request needs the bearer header. With
+  `--panel` only, a browser may instead use the `obscura_panel` cookie set by
+  a `/panel?token=...` login link. The link only logs in to panel pages; it
+  never authorizes `/json/*` or a WebSocket by itself. The origin and host
+  checks still run first, so another site cannot use the cookie. Without
+  `--panel` the cookie and the link are ignored.
+- Plain HTTP sends the token and the cookie unencrypted. Use the panel only
+  on a network you trust, or put it behind a TLS reverse proxy (with
+  `OBSCURA_CDP_ALLOWED_ORIGINS` set to the proxy's origin). Do not expose it
+  on a public interface.
 
 ## Branding
 

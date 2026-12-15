@@ -1,8 +1,21 @@
 (function () {
   'use strict';
 
-  var VIEW_W = 1280;
-  var VIEW_H = 800;
+  var MODES = {
+    desktop: { width: 1280, height: 800, mobile: false },
+    mobile: { width: 390, height: 844, mobile: true }
+  };
+  // In mobile mode the page takes the shape of the box on screen: full width,
+  // about two thirds of the phone's height, so it can still be scrolled past.
+  function mobileHeight() {
+    var box = $('viewport').parentNode.clientWidth || 390;
+    var tall = Math.max(320, Math.round(window.innerHeight * 0.68));
+    return Math.min(900, Math.max(480, Math.round(390 * tall / box)));
+  }
+  // Phones start with a phone-sized page; the Desktop/Mobile button switches.
+  var mode = window.matchMedia('(max-width: 760px)').matches ? 'mobile' : 'desktop';
+  var VIEW_W = MODES[mode].width;
+  var VIEW_H = MODES[mode].height;
   var $ = function (id) { return document.getElementById(id); };
 
   var ws = null;
@@ -66,6 +79,25 @@
     }).catch(function () {});
   }
 
+  function applyMode() {
+    var m = MODES[mode];
+    VIEW_W = m.width;
+    VIEW_H = m.mobile ? mobileHeight() : m.height;
+    var view = $('viewport');
+    view.style.setProperty('--view-ratio', VIEW_W + ' / ' + VIEW_H);
+    view.classList.toggle('mobile', m.mobile);
+    $('mode').textContent = m.mobile ? 'Desktop' : 'Mobile';
+    if (!sessionId) return Promise.resolve();
+    return send('Emulation.setDeviceMetricsOverride', { width: VIEW_W, height: VIEW_H, deviceScaleFactor: 1, mobile: m.mobile })
+      .then(function () { return send('Page.stopScreencast').catch(function () {}); })
+      .then(startScreencast);
+  }
+
+  function startScreencast() {
+    return send('Page.startScreencast', { format: 'jpeg', quality: 75, maxWidth: VIEW_W, maxHeight: VIEW_H, everyNthFrame: 1 })
+      .then(function () { return null; }, function (e) { return e.message; });
+  }
+
   function openPage() {
     frames = 0;
     $('stat-frames').textContent = '0';
@@ -76,12 +108,9 @@
       sessionId = r.sessionId;
       return Promise.all([
         send('Page.enable'),
-        send('Emulation.setDeviceMetricsOverride', { width: VIEW_W, height: VIEW_H, deviceScaleFactor: 1, mobile: false })
+        send('Emulation.setDeviceMetricsOverride', { width: VIEW_W, height: VIEW_H, deviceScaleFactor: 1, mobile: MODES[mode].mobile })
       ]);
-    }).then(function () {
-      return send('Page.startScreencast', { format: 'jpeg', quality: 75, maxWidth: VIEW_W, maxHeight: VIEW_H, everyNthFrame: 1 })
-        .then(function () { return null; }, function (e) { return e.message; });
-    }).then(function (screencastError) {
+    }).then(startScreencast).then(function (screencastError) {
       // Keep the screencast failure visible (no-render builds) instead of
       // overwriting it with a plain "Ready".
       setStatus(screencastError ? 'Ready, no live view: ' + screencastError : 'Ready');
@@ -140,6 +169,15 @@
       x: Math.round((event.clientX - rect.left) * VIEW_W / rect.width),
       y: Math.round((event.clientY - rect.top) * VIEW_H / rect.height)
     };
+  }
+
+  function key(name) {
+    var special = KEYS[name];
+    var down = { type: 'keyDown', key: name, code: special.code, windowsVirtualKeyCode: special.windowsVirtualKeyCode };
+    if (special.text) down.text = special.text;
+    return send('Input.dispatchKeyEvent', down).then(function () {
+      return send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: special.code, windowsVirtualKeyCode: special.windowsVirtualKeyCode });
+    }).catch(function () {});
   }
 
   function mouse(type, event, extra) {
@@ -207,19 +245,64 @@
   }, { passive: false });
   view.addEventListener('keydown', function (event) {
     if (event.metaKey || event.ctrlKey) return;
-    var special = KEYS[event.key];
     event.preventDefault();
-    if (special) {
-      var down = { type: 'keyDown', key: event.key, code: special.code, windowsVirtualKeyCode: special.windowsVirtualKeyCode };
-      if (special.text) down.text = special.text;
-      send('Input.dispatchKeyEvent', down).then(function () {
-        return send('Input.dispatchKeyEvent', { type: 'keyUp', key: event.key, code: special.code, windowsVirtualKeyCode: special.windowsVirtualKeyCode });
-      }).catch(function () {});
+    if (KEYS[event.key]) {
+      key(event.key);
     } else if (event.key.length === 1) {
       send('Input.insertText', { text: event.key }).catch(function () {});
     }
   });
 
+  // Touch: a tap is a click, a drag scrolls the page. preventDefault stops the
+  // browser from also sending emulated mouse events for the same tap.
+  var touch = null;
+  view.addEventListener('touchstart', function (event) {
+    if (event.touches.length !== 1) { touch = null; return; }
+    var t = event.touches[0];
+    touch = { x: t.clientX, y: t.clientY, lastX: t.clientX, lastY: t.clientY, moved: false };
+    event.preventDefault();
+  }, { passive: false });
+  view.addEventListener('touchmove', function (event) {
+    if (!touch || event.touches.length !== 1) return;
+    var t = event.touches[0];
+    event.preventDefault();
+    if (!touch.moved && Math.abs(t.clientX - touch.x) + Math.abs(t.clientY - touch.y) < 10) return;
+    touch.moved = true;
+    var rect = view.getBoundingClientRect();
+    var dx = (touch.lastX - t.clientX) * VIEW_W / rect.width;
+    var dy = (touch.lastY - t.clientY) * VIEW_H / rect.height;
+    touch.lastX = t.clientX;
+    touch.lastY = t.clientY;
+    mouse('mouseWheel', t, { deltaX: Math.round(dx), deltaY: Math.round(dy), button: 'none', clickCount: 0 });
+  }, { passive: false });
+  view.addEventListener('touchend', function (event) {
+    event.preventDefault();
+    var start = touch;
+    touch = null;
+    if (!start || start.moved) return;
+    var point = { clientX: start.x, clientY: start.y };
+    mouse('mousePressed', point).then(function () { return mouse('mouseReleased', point); });
+  }, { passive: false });
+  view.addEventListener('touchcancel', function () { touch = null; });
+
+  // Phones send keydown "Unidentified" for most keys and a div never opens
+  // the on-screen keyboard, so text goes through a real input instead.
+  $('type-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = $('type-text');
+    if (!input.value) { key('Enter'); return; }
+    send('Input.insertText', { text: input.value }).then(function () {
+      input.value = '';
+    }).catch(function (e) { setStatus(e.message); });
+  });
+  $('key-enter').addEventListener('click', function () { key('Enter'); });
+  $('key-backspace').addEventListener('click', function () { key('Backspace'); });
+  $('mode').addEventListener('click', function () {
+    mode = mode === 'mobile' ? 'desktop' : 'mobile';
+    applyMode().catch(function (e) { setStatus(e.message); });
+  });
+
+  applyMode();
   loadVersion();
   connect();
 })();
