@@ -70,13 +70,25 @@
     }
   }
 
+  // Resolves true when the server accepts this browser (no token, or a valid
+  // panel cookie). On 401 the login form asks for the token.
   function loadVersion() {
-    fetch('/json/version').then(function (r) { return r.json(); }).then(function (v) {
+    return fetch('/json/version', { credentials: 'same-origin' }).then(function (r) {
+      if (r.status === 401) return null;
+      return r.json();
+    }).then(function (v) {
+      if (!v) {
+        $('login-form').classList.remove('hidden');
+        setConnection('err', 'Token required');
+        setStatus('Enter the control token to connect.');
+        return false;
+      }
       $('stat-browser').textContent = v.Browser || '-';
       $('stat-protocol').textContent = 'CDP ' + (v['Protocol-Version'] || '-');
       $('stat-endpoint').textContent = location.host;
       $('stat-endpoint').title = v.webSocketDebuggerUrl || '';
-    }).catch(function () {});
+      return true;
+    }).catch(function () { return true; });
   }
 
   function applyMode() {
@@ -302,7 +314,12 @@
     applyMode().catch(function (e) { setStatus(e.message); });
   });
 
+  $('login-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var token = $('login-token').value.trim();
+    if (token) location.href = '/panel?token=' + encodeURIComponent(token);
+  });
+
   applyMode();
-  loadVersion();
-  connect();
+  loadVersion().then(function (ok) { if (ok) connect(); });
 })();

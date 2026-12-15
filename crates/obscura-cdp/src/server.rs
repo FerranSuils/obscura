@@ -247,7 +247,12 @@ fn control_refusal(
 }
 
 fn refuse_control_connection(mut stream: std::net::TcpStream, refusal: ControlRefusal) {
-    use std::io::Write;
+    use std::io::{Read, Write};
+    // Consume the peeked head first: closing with unread data makes the
+    // kernel send a reset, and the client sees that instead of the status.
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(200)));
+    let _ = stream.read(&mut [0u8; 16 * 1024]);
     let (status, reason) = match &refusal {
         ControlRefusal::Unauthorized => ("401 Unauthorized", "authentication required"),
         ControlRefusal::OversizedHead => (
@@ -1238,11 +1243,20 @@ fn accept_dispatch(
     ws_tx: &mpsc::Sender<std::net::TcpStream>,
     head: &str,
 ) -> anyhow::Result<()> {
-    if let Some(refusal) = control_refusal(head, bind_ip, port, forwarded, auth_token, allowed_origins) {
-        refuse_control_connection(stream, refusal);
-        return Ok(());
-    }
     let target = head.lines().next().and_then(|line| line.split_whitespace().nth(1));
+    if let Some(refusal) = control_refusal(head, bind_ip, port, forwarded, auth_token, allowed_origins) {
+        // Static panel assets carry no secrets and are served without the
+        // token, so the page can show its login form and browsers can fetch
+        // the manifest and icons. Origin and host checks still apply.
+        let public_asset = refusal == ControlRefusal::Unauthorized
+            && crate::panel::enabled()
+            && !crate::panel::is_websocket_upgrade(head)
+            && target.and_then(|t| crate::panel::asset(t.split('?').next().unwrap_or(t))).is_some();
+        if !public_asset {
+            refuse_control_connection(stream, refusal);
+            return Ok(());
+        }
+    }
     let absolute = target.filter(|target| !target.starts_with('/'))
         .and_then(|target| url::Url::parse(target).ok());
     let path = absolute.as_ref().map(url::Url::path).or(target);
@@ -3475,6 +3489,44 @@ mod tests {
                 assert!(rx.try_recv().is_ok(), "WebSocket request must not match a header or partial endpoint: {target}");
             }
         }
+    }
+
+    #[test]
+    fn panel_assets_are_public_and_login_sets_cookie_with_token() {
+        use std::io::{Read, Write};
+        let token = "0123456789abcdef0123456789abcdef";
+        let dispatch = |target: &str, extra: &str| {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let mut client = std::net::TcpStream::connect(address).unwrap();
+            client.set_read_timeout(Some(std::time::Duration::from_secs(2))).unwrap();
+            let (server, _) = listener.accept().unwrap();
+            let head = format!("GET {target} HTTP/1.1\r\nHost: {address}\r\n{extra}\r\n");
+            client.write_all(head.as_bytes()).unwrap();
+            let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+            super::accept_dispatch(server, address.ip(), address.port(), None, Some(token), None, "TestUA", &tx, &head).unwrap();
+            if rx.try_recv().is_ok() {
+                return None;
+            }
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            Some(response)
+        };
+        crate::panel::set_enabled(false);
+        assert!(dispatch("/panel", "").unwrap().starts_with("HTTP/1.1 401"));
+        crate::panel::set_enabled(true);
+        assert!(dispatch("/panel", "").unwrap().starts_with("HTTP/1.1 200"));
+        let manifest = dispatch("/panel/manifest.webmanifest", "").unwrap();
+        assert!(manifest.starts_with("HTTP/1.1 200") && manifest.contains("standalone"), "{manifest}");
+        assert!(dispatch("/panel?token=wrong", "").unwrap().starts_with("HTTP/1.1 200"));
+        assert!(dispatch("/json/version", "").unwrap().starts_with("HTTP/1.1 401"));
+        assert!(dispatch("/devtools/browser", "Upgrade: websocket\r\nConnection: Upgrade\r\n").unwrap().starts_with("HTTP/1.1 401"));
+        let login = dispatch(&format!("/panel?token={token}"), "").unwrap();
+        assert!(login.starts_with("HTTP/1.1 303") && login.contains("Location: /panel\r\n"), "{login}");
+        assert!(login.contains(&format!("Set-Cookie: obscura_panel={token};")) && login.contains("HttpOnly"), "{login}");
+        let cookie = format!("Cookie: obscura_panel={token}\r\n");
+        assert!(dispatch("/json/version", &cookie).unwrap().contains("Browser"));
+        crate::panel::set_enabled(false);
     }
 
     #[test]
