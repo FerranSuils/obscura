@@ -119,6 +119,23 @@ address after V8 initialization. A non-loopback bind requires
 `OBSCURA_CDP_TOKEN` of at least 32 bytes. See
 [CDP authentication](Connect-Puppeteer-or-Playwright.md#authentication).
 
+## `obscura app`
+
+Open the control panel in its own window. Starts a loopback server with
+`--panel` on a free port and shows `/panel` in an installed Chromium browser
+(Edge, Chrome, Chromium or Brave) in app mode, with a temporary profile. The
+command exits when the window closes. Without such a browser it opens the
+default browser and keeps serving until Ctrl+C. The Windows installer's
+shortcuts run `obscura app --no-console`.
+
+```
+    --browser <PATH>         Browser executable (also OBSCURA_APP_BROWSER)
+    --no-console             Windows: close the console once the window is open
+```
+
+Global flags such as `--stealth`, `--proxy` and `--allow-private-network`
+apply as with `serve`.
+
 ## `obscura webdriver` (experimental)
 
 Build with `cargo build --release -p obscura-cli --bin obscura --features webdriver`,
