@@ -233,7 +233,7 @@ jobs:
       - name: Build and smoke test Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/ci/build_windows_installer.ps1 dist/default '${{ matrix.name }}-setup'
+        run: ./scripts/ci/build_windows_installer.ps1 dist/default 'nordic-browser-x86_64-windows-setup'
 
       - name: Upload packaged binaries
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -249,7 +249,7 @@ jobs:
             ${{ matrix.name }}-stealth.zip
             ${{ matrix.name }}-no-render.zip
             ${{ matrix.name }}-no-render-stealth.zip
-            ${{ matrix.name }}-setup.exe
+            nordic-browser-x86_64-windows-setup.exe
           if-no-files-found: error
           retention-days: 1
 

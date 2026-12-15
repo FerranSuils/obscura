@@ -20,7 +20,7 @@ use tokio::time::{timeout, Duration};
 #[command(
     name = "obscura",
     version = env!("OBSCURA_BUILD_VERSION"),
-    about = "Obscura by Nordic Byte - A lightweight headless browser for web scraping and automation",
+    about = "Nordic Browser by Nordic Byte - A lightweight headless browser for web scraping and automation (Obscura engine)",
 )]
 struct Args {
     #[arg(short, long, global = true)]
@@ -174,7 +174,7 @@ enum Command {
         #[arg(long = "font-dir", value_name = "DIR")]
         font_dirs: Vec<std::path::PathBuf>,
 
-        /// Serve the Obscura by Nordic Byte control panel at /panel on the
+        /// Serve the Nordic Browser control panel at /panel on the
         /// same port: a web UI that drives a page through this CDP endpoint.
         /// Off by default. With OBSCURA_CDP_TOKEN set, open
         /// /panel?token=<token> once to log in (see docs/Control-panel.md).
@@ -360,14 +360,8 @@ enum DumpFormat {
 fn print_banner(port: u16) {
     println!(
         r#"
-   ____  _                              
-  / __ \| |                             
- | |  | | |__  ___  ___ _   _ _ __ __ _ 
- | |  | | '_ \/ __|/ __| | | | '__/ _` |
- | |__| | |_) \__ \ (__| |_| | | | (_| |
-  \____/|_.__/|___/\___|\__,_|_|  \__,_|
-                   
-  Headless Browser v{}
+  Nordic Browser by Nordic Byte
+  Headless browser v{} (Obscura engine)
   CDP server: ws://127.0.0.1:{}/devtools/browser
 "#,
         env!("OBSCURA_BUILD_VERSION"),
@@ -782,7 +776,7 @@ async fn run_cli() -> anyhow::Result<()> {
                             .args(app::browser_args(&url, &profile))
                             .spawn()
                             .map_err(|e| anyhow::anyhow!("start {}: {e}", path.display()))?;
-                        eprintln!("Obscura by Nordic Byte: panel window open at {url}");
+                        eprintln!("Nordic Browser: panel window open at {url}");
                         if no_console {
                             app::hide_console();
                         }

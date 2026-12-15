@@ -155,7 +155,7 @@ function New-WindowsPackage([string]$Directory, [string]$Archive) {
     Resolve-WindowsDependencies $Directory $tools.Dumpbin $tools.Redist
     # Double-click launcher: obscura.exe is a console program that only prints
     # help when started from Explorer without arguments.
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\windows\Obscura-Panel.cmd') -Destination $Directory
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\windows\Nordic-Browser.cmd') -Destination $Directory
     if (Test-Path -LiteralPath $Archive) { throw "Archive already exists: $Archive" }
     Compress-Archive -Path "$Directory\*" -DestinationPath $Archive
     $extract = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
@@ -163,8 +163,8 @@ function New-WindowsPackage([string]$Directory, [string]$Archive) {
         Expand-Archive -LiteralPath $Archive -DestinationPath $extract
         # Verification cannot consult the redist directory or the runner's PATH.
         Resolve-WindowsDependencies $extract $tools.Dumpbin
-        if (!(Test-Path -LiteralPath (Join-Path $extract 'Obscura-Panel.cmd') -PathType Leaf)) {
-            throw 'Missing packaged launcher: Obscura-Panel.cmd'
+        if (!(Test-Path -LiteralPath (Join-Path $extract 'Nordic-Browser.cmd') -PathType Leaf)) {
+            throw 'Missing packaged launcher: Nordic-Browser.cmd'
         }
         Test-WindowsPackageStartup $extract
     } finally {

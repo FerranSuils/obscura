@@ -1,6 +1,6 @@
 # Control panel
 
-`obscura serve --panel` serves the Obscura by Nordic Byte control panel on the
+`obscura serve --panel` serves the Nordic Browser control panel on the
 same port as the CDP endpoint. It is a static page (HTML, CSS and JavaScript
 compiled into the binary, no external requests) that opens its own CDP
 connection to the server and drives one page.
@@ -10,15 +10,15 @@ obscura serve --port 9222 --panel
 # open http://127.0.0.1:9222/panel
 ```
 
-On Windows, the easiest way is the installer, `obscura-x86_64-windows-setup.exe`
+On Windows, the easiest way is the installer, `nordic-browser-x86_64-windows-setup.exe`
 from the release. It installs for the current user without an administrator
-prompt and adds **Obscura by Nordic Byte** to the Start menu (and, if you tick
+prompt and adds **Nordic Browser** to the Start menu (and, if you tick
 it, the desktop). The shortcut runs `obscura app`, which opens the panel in its
 own window and stops the server when the window closes. Uninstall it from
 Settings, Apps. The installer is not code signed, so SmartScreen warns: choose
 **More info**, then **Run anyway**.
 
-With a zip instead, double-click `Obscura-Panel.cmd`: it starts
+With a zip instead, double-click `Nordic-Browser.cmd`: it starts
 `obscura.exe serve --panel` and opens the panel in the default browser.
 `obscura.exe` itself is a console program, so double-clicking it only prints
 the help and closes.
