@@ -56,6 +56,54 @@ pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
     })
 }
 
+/// Cookie that carries the control token for the panel's own requests, since
+/// a browser cannot add an `Authorization` header to page loads or WebSockets.
+pub(crate) const COOKIE: &str = "obscura_panel";
+
+/// Token from a `?token=` query on a panel page request (the login link).
+pub(crate) fn login_token(target: &str) -> Option<String> {
+    let (path, query) = target.split_once('?')?;
+    asset(path)?;
+    url::form_urlencoded::parse(query.as_bytes())
+        .find(|(key, _)| key == "token")
+        .map(|(_, value)| value.into_owned())
+}
+
+/// Token stored in the panel cookie, if the request carries one.
+pub(crate) fn cookie_token(cookie_header: &str) -> Option<String> {
+    cookie_header
+        .split(';')
+        .filter_map(|pair| pair.trim().split_once('='))
+        .find(|(name, _)| *name == COOKIE)
+        .and_then(|(_, value)| {
+            url::form_urlencoded::parse(format!("t={value}").as_bytes())
+                .next()
+                .map(|(_, value)| value.into_owned())
+        })
+}
+
+/// Answer a login link: store the token in an HttpOnly, SameSite=Strict
+/// cookie and redirect to the panel so the token leaves the address bar.
+pub(crate) fn login_redirect_blocking(
+    mut stream: std::net::TcpStream,
+    token: &str,
+) -> anyhow::Result<()> {
+    use std::io::{Read, Write};
+
+    let mut buf = vec![0u8; 4096];
+    let _ = stream.read(&mut buf)?;
+    let value: String = url::form_urlencoded::byte_serialize(token.as_bytes()).collect();
+    let head = format!(
+        "HTTP/1.1 303 See Other\r\nLocation: /panel\r\n\
+         Set-Cookie: {COOKIE}={value}; Path=/; HttpOnly; SameSite=Strict\r\n\
+         Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\
+         Content-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    stream.write_all(head.as_bytes())?;
+    stream.flush()?;
+    Ok(())
+}
+
 /// True for a WebSocket upgrade, which must keep going to the CDP handler.
 pub(crate) fn is_websocket_upgrade(head: &str) -> bool {
     head.split("\r\n")
@@ -101,6 +149,20 @@ mod tests {
         assert!(asset("/panel/missing.js").is_none());
         assert!(asset("/json/version").is_none());
         assert!(asset("/devtools/browser").is_none());
+    }
+
+    #[test]
+    fn login_and_cookie_tokens() {
+        assert_eq!(login_token("/panel?token=a%2Bb%3Bc").as_deref(), Some("a+b;c"));
+        assert_eq!(login_token("/panel?x=1"), None);
+        assert_eq!(login_token("/json/version?token=abc"), None);
+        assert_eq!(login_token("/devtools/browser?token=abc"), None);
+        let value: String = url::form_urlencoded::byte_serialize(b"a+b;c d").collect();
+        assert_eq!(
+            cookie_token(&format!("x=1; {COOKIE}={value}")).as_deref(),
+            Some("a+b;c d")
+        );
+        assert_eq!(cookie_token("other=1"), None);
     }
 
     #[test]

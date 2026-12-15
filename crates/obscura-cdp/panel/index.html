@@ -49,16 +49,23 @@
           <button class="icon-btn" type="button" id="reload" title="Reload" aria-label="Reload">&#8635;</button>
           <input class="url" id="url" name="url" type="text" spellcheck="false" placeholder="Enter a URL" value="https://example.com">
           <button class="btn btn-primary" type="submit">Go</button>
+          <button class="btn btn-ghost" type="button" id="mode" title="Switch between a phone and a desktop viewport">Desktop</button>
           <button class="btn btn-ghost" type="button" id="shot">Screenshot</button>
           <button class="btn btn-ghost" type="button" id="pdf">PDF</button>
         </form>
-        <div class="viewport" id="viewport" tabindex="0" aria-label="Page view. Click to focus, then type to send keys.">
+        <div class="viewport" id="viewport" tabindex="0" aria-label="Page view. Click or tap to interact, then type to send keys.">
           <img id="frame" alt="">
           <div class="placeholder" id="placeholder">
             <p class="eyebrow">Waiting for frames</p>
             <p>Enter a URL and press Go. Screencast needs a build with the <code>render</code> feature.</p>
           </div>
         </div>
+        <form class="typebar" id="type-form" autocomplete="off">
+          <input class="url" id="type-text" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type into the page">
+          <button class="btn btn-primary" type="submit">Send</button>
+          <button class="icon-btn" type="button" id="key-enter" title="Enter" aria-label="Enter">&#9166;</button>
+          <button class="icon-btn" type="button" id="key-backspace" title="Backspace" aria-label="Backspace">&#9003;</button>
+        </form>
         <div class="statusbar"><span id="page-title">about:blank</span><span id="status">Idle</span></div>
       </div>
     </div>
