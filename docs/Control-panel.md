@@ -10,7 +10,15 @@ obscura serve --port 9222 --panel
 # open http://127.0.0.1:9222/panel
 ```
 
-On Windows, double-click `Obscura-Panel.cmd` in the release zip: it starts
+On Windows, the easiest way is the installer, `obscura-x86_64-windows-setup.exe`
+from the release. It installs for the current user without an administrator
+prompt and adds **Obscura by Nordic Byte** to the Start menu (and, if you tick
+it, the desktop). The shortcut runs `obscura app`, which opens the panel in its
+own window and stops the server when the window closes. Uninstall it from
+Settings, Apps. The installer is not code signed, so SmartScreen warns: choose
+**More info**, then **Run anyway**.
+
+With a zip instead, double-click `Obscura-Panel.cmd`: it starts
 `obscura.exe serve --panel` and opens the panel in the default browser.
 `obscura.exe` itself is a console program, so double-clicking it only prints
 the help and closes.

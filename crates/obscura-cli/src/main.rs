@@ -1,3 +1,4 @@
+mod app;
 mod batch;
 mod identity;
 #[cfg(feature = "webdriver")]
@@ -90,6 +91,21 @@ enum Command {
         #[arg(short, long, default_value_t = 4444)]
         port: u16,
     },
+    /// Open the control panel in its own window: starts a loopback server
+    /// with --panel on a free port and shows it in an installed Chromium
+    /// browser (Edge, Chrome, Chromium, Brave) in app mode. Exits when the
+    /// window closes. Falls back to the default browser.
+    App {
+        /// Browser executable to use (also OBSCURA_APP_BROWSER).
+        #[arg(long, value_name = "PATH")]
+        browser: Option<std::path::PathBuf>,
+
+        /// Windows: close the console window once the panel window is open
+        /// (used by the installer's shortcuts).
+        #[arg(long)]
+        no_console: bool,
+    },
+
     Serve {
         #[arg(short, long, default_value_t = 9222)]
         port: u16,
@@ -160,8 +176,8 @@ enum Command {
 
         /// Serve the Obscura by Nordic Byte control panel at /panel on the
         /// same port: a web UI that drives a page through this CDP endpoint.
-        /// Off by default. Refused like any request when OBSCURA_CDP_TOKEN
-        /// is set, because browsers cannot send the bearer header.
+        /// Off by default. With OBSCURA_CDP_TOKEN set, open
+        /// /panel?token=<token> once to log in (see docs/Control-panel.md).
         #[arg(long)]
         panel: bool,
 
@@ -737,6 +753,54 @@ async fn run_cli() -> anyhow::Result<()> {
                 args.allow_private_network,
                 stealth_platform,
             ).await?;
+        }
+        Some(Command::App { browser, no_console }) => {
+            obscura_cdp::panel::set_enabled(true);
+            validate_optional_proxy(global_proxy.as_deref())?;
+            let dir = tempfile::tempdir()?;
+            let ready = dir.path().join("ready.json");
+            let profile = dir.path().join("profile");
+            let server = obscura_cdp::start_with_serve_options_and_platform(
+                0,
+                "127.0.0.1",
+                global_proxy.clone(),
+                stealth,
+                global_user_agent.clone(),
+                false,
+                global_storage_dir.clone(),
+                args.allow_private_network,
+                obscura_cdp::DEFAULT_MAX_CONNECTIONS,
+                stealth_platform,
+                Some(ready.as_path()),
+            );
+            let window = async {
+                let port = app::wait_ready(&ready, Duration::from_secs(60)).await?;
+                let url = format!("http://127.0.0.1:{port}/panel");
+                match app::find_browser(browser.as_deref()) {
+                    Some(path) => {
+                        let mut child = std::process::Command::new(&path)
+                            .args(app::browser_args(&url, &profile))
+                            .spawn()
+                            .map_err(|e| anyhow::anyhow!("start {}: {e}", path.display()))?;
+                        eprintln!("Obscura by Nordic Byte: panel window open at {url}");
+                        if no_console {
+                            app::hide_console();
+                        }
+                        tokio::task::spawn_blocking(move || child.wait()).await??;
+                        Ok::<(), anyhow::Error>(())
+                    }
+                    None => {
+                        eprintln!("No Chromium browser found. Open {url} (Ctrl+C to stop).");
+                        let _ = app::open_default(&url);
+                        std::future::pending::<()>().await;
+                        Ok(())
+                    }
+                }
+            };
+            tokio::select! {
+                result = server => result?,
+                result = window => result?,
+            }
         }
         Some(Command::Serve {
             port,
