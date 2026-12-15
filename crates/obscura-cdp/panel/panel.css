@@ -65,6 +65,15 @@ h2 { font-size: 30px; letter-spacing: -0.01em; margin: 0 0 24px; }
 .stat-label { font-size: 12px; color: var(--nb-muted); }
 .stat-value { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.login { padding: 18px 20px; margin: 0 0 24px; display: flex; flex-direction: column; gap: 12px; max-width: 620px; }
+.login.hidden { display: none; }
+.login label { display: flex; flex-direction: column; gap: 4px; }
+.login label span { color: var(--nb-muted); font-size: 14px; }
+.login-row { display: flex; gap: 8px; }
+.login-row input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px; font: 16px var(--nb-mono);
+  border: 1px solid var(--nb-border); border-radius: var(--nb-radius-sm); background: #fff; color: var(--nb-text);
+}
 .dark { background: var(--nb-navy-900); color: var(--nb-on-dark); padding: 64px 0 80px; }
 .window { background: var(--nb-navy-800); border: 1px solid var(--nb-navy-700); border-radius: var(--nb-radius-md); overflow: hidden; }
 .toolbar { display: flex; gap: 8px; align-items: center; padding: 10px; border-bottom: 1px solid var(--nb-navy-700); }

@@ -10,6 +10,11 @@ obscura serve --port 9222 --panel
 # open http://127.0.0.1:9222/panel
 ```
 
+On Windows, double-click `Obscura-Panel.cmd` in the release zip: it starts
+`obscura.exe serve --panel` and opens the panel in the default browser.
+`obscura.exe` itself is a console program, so double-clicking it only prints
+the help and closes.
+
 ## What it does
 
 - Shows the engine, protocol and endpoint from `/json/version`.
@@ -48,13 +53,35 @@ echo "http://<computer-ip>:9222/panel?token=$OBSCURA_CDP_TOKEN"
 Open that link on the phone. The server checks the token, stores it in an
 `HttpOnly`, `SameSite=Strict` cookie and redirects to `/panel`, so the token
 leaves the address bar. The panel's own requests and its WebSocket then
-authenticate with the cookie. The computer's firewall must allow the port.
+authenticate with the cookie, which lasts 30 days. If the cookie is missing,
+the panel shows a form to paste the token. The computer's firewall must allow
+the port.
+
+## Install it as an app
+
+The panel is an installable web app (manifest, Nordic Byte icons, standalone
+display):
+
+- **iPhone / iPad (Safari):** open the panel, tap Share, then **Add to Home
+  Screen**. It opens full screen with its own icon. A home screen app keeps
+  its own cookies, so the first time it shows the token form.
+- **Android (Chrome):** open the menu, then **Add to Home screen** or
+  **Install app**. Over plain `http` on a LAN address Chrome may add a
+  shortcut that opens with the browser bar; serving the panel over HTTPS (for
+  example behind a reverse proxy) gives a full install.
+
+The app is only the remote control: Obscura still runs on the computer.
 
 ## Routes
 
 With `--panel`, `/` and `/panel` return the panel page, and its assets live
 under `/panel/`. Without the flag those paths behave as before. `/json/*`,
 `/devtools/*` and every WebSocket upgrade are unchanged either way.
+
+With `--panel`, the static panel files (page, styles, script, fonts, icons,
+manifest) are served without the control token: they hold no secrets, and
+browsers fetch the manifest and icons without cookies. Everything that
+drives the browser (`/json/*`, WebSockets) still needs the token.
 
 ## Security
 

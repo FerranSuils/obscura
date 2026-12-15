@@ -25,6 +25,9 @@ pub(crate) fn enable_from_env() {
 }
 
 /// Static asset for `path` (query already stripped), as (content type, body).
+/// The assets hold no secrets, so with the panel enabled they are served
+/// without the control token: browsers fetch the web app manifest and icons
+/// without cookies, and the page itself shows the login form.
 pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
     Some(match path {
         "/" | "/panel" | "/panel/" => (
@@ -44,6 +47,16 @@ pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static [u8])> {
             include_bytes!("../panel/panel.js").as_slice(),
         ),
         "/panel/logo.svg" => ("image/svg+xml", include_bytes!("../panel/logo.svg").as_slice()),
+        "/panel/manifest.webmanifest" => (
+            "application/manifest+json",
+            include_bytes!("../panel/manifest.webmanifest").as_slice(),
+        ),
+        "/panel/icons/icon-192.png" => ("image/png", include_bytes!("../panel/icons/icon-192.png").as_slice()),
+        "/panel/icons/icon-512.png" => ("image/png", include_bytes!("../panel/icons/icon-512.png").as_slice()),
+        "/panel/icons/apple-touch-icon.png" => (
+            "image/png",
+            include_bytes!("../panel/icons/apple-touch-icon.png").as_slice(),
+        ),
         "/panel/fonts/inter-latin-wght-normal.woff2" => (
             "font/woff2",
             include_bytes!("../panel/fonts/inter-latin-wght-normal.woff2").as_slice(),
@@ -95,7 +108,7 @@ pub(crate) fn login_redirect_blocking(
     let value: String = url::form_urlencoded::byte_serialize(token.as_bytes()).collect();
     let head = format!(
         "HTTP/1.1 303 See Other\r\nLocation: /panel\r\n\
-         Set-Cookie: {COOKIE}={value}; Path=/; HttpOnly; SameSite=Strict\r\n\
+         Set-Cookie: {COOKIE}={value}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict\r\n\
          Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\
          Content-Length: 0\r\nConnection: close\r\n\r\n"
     );
@@ -143,7 +156,7 @@ mod tests {
 
     #[test]
     fn assets_resolve() {
-        for path in ["/", "/panel", "/panel/", "/panel/panel.css", "/panel/tokens.css", "/panel/panel.js", "/panel/logo.svg", "/panel/fonts/inter-latin-wght-normal.woff2", "/panel/fonts/Inter-OFL.txt"] {
+        for path in ["/", "/panel", "/panel/", "/panel/panel.css", "/panel/tokens.css", "/panel/panel.js", "/panel/logo.svg", "/panel/fonts/inter-latin-wght-normal.woff2", "/panel/fonts/Inter-OFL.txt", "/panel/manifest.webmanifest", "/panel/icons/icon-192.png", "/panel/icons/icon-512.png", "/panel/icons/apple-touch-icon.png"] {
             assert!(asset(path).is_some_and(|(_, body)| !body.is_empty()), "{path}");
         }
         assert!(asset("/panel/missing.js").is_none());

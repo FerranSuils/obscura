@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Obscura by Nordic Byte</title>
 <link rel="icon" href="/panel/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="/panel/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/panel/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0B1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Obscura">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="/panel/tokens.css">
 <link rel="stylesheet" href="/panel/panel.css">
 </head>
@@ -30,6 +37,13 @@
     <p class="eyebrow"><span class="dot" id="conn-dot"></span><span id="conn-label">Connecting</span></p>
     <h1>The headless browser your agents run on</h1>
     <p class="lead">Drive a live Obscura page from here: navigate, watch the rendered frame, click and type, and export a screenshot or PDF. Every action goes through the same CDP endpoint Puppeteer and Playwright use.</p>
+    <form class="card login hidden" id="login-form" autocomplete="off">
+      <label for="login-token"><strong>Control token</strong><span>This server needs its <code>OBSCURA_CDP_TOKEN</code>. It is kept in a cookie on this device.</span></label>
+      <div class="login-row">
+        <input id="login-token" type="password" autocomplete="current-password" spellcheck="false" placeholder="Paste the token">
+        <button class="btn btn-primary" type="submit">Connect</button>
+      </div>
+    </form>
     <div class="stats">
       <div class="card stat"><span class="stat-label">Engine</span><span class="stat-value" id="stat-browser">-</span></div>
       <div class="card stat"><span class="stat-label">Protocol</span><span class="stat-value" id="stat-protocol">-</span></div>
