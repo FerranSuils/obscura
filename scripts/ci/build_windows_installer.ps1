@@ -32,7 +32,7 @@ foreach ($name in @('obscura.exe', 'obscura-worker.exe', 'obscura.ico', 'LICENSE
     if (!(Test-Path -LiteralPath (Join-Path $target $name))) { throw "Not installed: $name" }
 }
 $out = & (Join-Path $target 'obscura.exe') fetch 'data:text/html,<title>ok</title>' --eval '1+1'
-if ($LASTEXITCODE -ne 0 -or "$out".Trim() -ne '2') { throw "Installed obscura.exe failed: $out" }
+if ($LASTEXITCODE -ne 0 -or ($out | ConvertFrom-Json) -ne 2) { throw "Installed obscura.exe failed: $out" }
 $help = & (Join-Path $target 'obscura.exe') app --help
 if ($LASTEXITCODE -ne 0) { throw "obscura app --help failed: $help" }
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Obscura by Nordic Byte.lnk'
