@@ -1,7 +1,7 @@
 <p align="center">
-  <img src="assets/icon.png" alt="Obscura by Nordic Byte" width="80" />
+  <img src="assets/icon.png" alt="Nordic Browser" width="80" />
 </p>
-<h2 align="center">Obscura <sub>by Nordic Byte</sub></h2>
+<h2 align="center">Nordic Browser <sub>by Nordic Byte</sub></h2>
 <p align="center">
   <a href="https://trendshift.io/repositories/25837?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-25837" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/25837/daily" alt="h4ckf0r0day%2Fobscura | Trendshift" width="250" height="55"/></a>
 </p>
@@ -15,7 +15,7 @@
 <p align="center">
   <strong>The open-source headless browser for AI agents and web scraping.</strong><br>
   Lightweight, stealthy, and built in Rust.<br>
-  Maintained by <a href="https://nordicbyte.co.uk">Nordic Byte</a> &middot; <a href="mailto:info@nordicbyte.co.uk">info@nordicbyte.co.uk</a>
+  Built on the open-source Obscura engine. Maintained by <a href="https://nordicbyte.co.uk">Nordic Byte</a> &middot; <a href="mailto:info@nordicbyte.co.uk">info@nordicbyte.co.uk</a>
 </p>
 <h3 align="center">Native rendering without a Chromium browser process</h3>
 <p align="center">
@@ -24,6 +24,10 @@
 
 ---
 
+> **Nordic Browser.** On Windows, install `nordic-browser-x86_64-windows-setup.exe`
+> from the release and open **Nordic Browser** from the Start menu. From the
+> command line, `obscura app` opens the same panel in its own window.
+>
 > **Control panel.** `obscura serve --panel` serves a Nordic Byte styled web UI at
 > `http://127.0.0.1:9222/panel`: navigate, watch the live frame, click and type,
 > and export a screenshot or PDF. See [Control panel](docs/Control-panel.md).

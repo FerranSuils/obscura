@@ -1,7 +1,7 @@
 {
-  "name": "Obscura by Nordic Byte",
-  "short_name": "Obscura",
-  "description": "Control panel for an Obscura headless browser on your network.",
+  "name": "Nordic Browser",
+  "short_name": "Nordic Browser",
+  "description": "Nordic Browser by Nordic Byte: control a headless browser on your network.",
   "id": "/panel",
   "start_url": "/panel",
   "scope": "/",
